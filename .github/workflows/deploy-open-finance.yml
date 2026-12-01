@@ -62,7 +62,8 @@ jobs:
       - name: Terraform Apply
         working-directory: infra/
         run: |
-          terraform apply -auto-approve \
+          terraform apply -auto-approve -lock-timeout=15m \
             -var="project_id=${{ env.PROJECT_ID }}" \
             -var="region=${{ env.REGION }}" \
+            -var='client_impersonators=${{ secrets.MCP_CLIENT_IMPERSONATORS }}' \
             -var='images={"bureau-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/bureau-mcp/bureau-mcp:latest","open-finance-mcp":"${{ env.IMAGE }}:${{ github.sha }}","internal-registry-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/internal-registry-mcp/internal-registry-mcp:latest","registration-validation-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/registration-validation-mcp/registration-validation-mcp:latest"}'
