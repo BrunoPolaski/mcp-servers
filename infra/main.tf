@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 5.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 
   backend "gcs" {
@@ -20,7 +24,7 @@ provider "google" {
 }
 
 locals {
-  mcp_services = toset(["bureau-mcp", "open-finance-mcp", "internal-registry-mcp"])
+  mcp_services = toset(["bureau-mcp", "open-finance-mcp", "internal-registry-mcp", "registration-validation-mcp"])
 }
 
 # ──────────────────────────────────────────
@@ -32,6 +36,7 @@ resource "google_project_service" "services" {
     "secretmanager.googleapis.com",
     "artifactregistry.googleapis.com",
     "iam.googleapis.com",
+    "sqladmin.googleapis.com",
   ])
   service            = each.key
   disable_on_destroy = false
@@ -60,6 +65,14 @@ resource "google_service_account" "mcp_sa" {
   display_name = "MCP Server: ${each.key}"
 }
 
+resource "google_project_iam_member" "sql_client" {
+  for_each = local.mcp_services
+
+  project = var.project_id
+  role    = "roles/cloudsql.client"
+  member  = "serviceAccount:${google_service_account.mcp_sa[each.key].email}"
+}
+
 resource "google_project_iam_member" "secret_accessor" {
   for_each = local.mcp_services
 
@@ -85,12 +98,24 @@ resource "google_cloud_run_v2_service" "mcp" {
       max_instance_count = 5
     }
 
+    volumes {
+      name = "cloudsql"
+      cloud_sql_instance {
+        instances = [google_sql_database_instance.postgres.connection_name]
+      }
+    }
+
     containers {
       # A tag :latest é substituída pelo GitHub Actions a cada deploy
       image = var.images[each.key]
 
       ports {
         container_port = 8080
+      }
+
+      volume_mounts {
+        name       = "cloudsql"
+        mount_path = "/cloudsql"
       }
 
       resources {
@@ -118,15 +143,34 @@ resource "google_cloud_run_v2_service" "mcp" {
   depends_on = [
     google_project_service.services,
     google_project_iam_member.secret_accessor,
+    google_project_iam_member.sql_client,
   ]
 }
 
-resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
+resource "google_service_account" "mcp_client" {
+  account_id   = "mcp-client"
+  display_name = "MCP client (agent)"
+}
+
+resource "google_service_account_iam_member" "client_token_creator" {
+  for_each = toset(var.client_impersonators)
+
+  service_account_id = google_service_account.mcp_client.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = each.key
+}
+
+resource "google_cloud_run_v2_service_iam_member" "client_invoker" {
   for_each = local.mcp_services
 
   project  = var.project_id
   location = var.region
   name     = google_cloud_run_v2_service.mcp[each.key].name
   role     = "roles/run.invoker"
-  member   = "allUsers"
+  member   = "serviceAccount:${google_service_account.mcp_client.email}"
+}
+
+moved {
+  from = google_artifact_registry_repository.repo
+  to   = google_artifact_registry_repository.repo["bureau-mcp"]
 }

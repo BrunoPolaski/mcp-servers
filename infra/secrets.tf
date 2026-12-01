@@ -20,5 +20,5 @@ resource "google_secret_manager_secret_version" "database_url" {
   for_each = local.mcp_services
 
   secret      = google_secret_manager_secret.database_url[each.key].id
-  secret_data = var.database_urls[each.key]
+  secret_data = local.database_urls[each.key]
 }

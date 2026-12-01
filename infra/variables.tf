@@ -9,13 +9,13 @@ variable "region" {
   default     = "us-central1"
 }
 
-variable "database_urls" {
-  description = "DATABASE_URL por serviço MCP"
-  type        = map(string)
-  sensitive   = true
-}
-
 variable "images" {
   description = "Imagem de contêiner por serviço MCP"
   type        = map(string)
+}
+
+variable "client_impersonators" {
+  description = "Membros autorizados a emitir tokens do mcp-client (ex.: user:fulano@exemplo.com)"
+  type        = list(string)
+  default     = []
 }
