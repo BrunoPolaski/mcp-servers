@@ -64,7 +64,7 @@ func main() {
 
 	var handler http.Handler = httpServer
 	if clientID := os.Getenv("OAUTH_CLIENT_ID"); clientID != "" {
-		handler = newGoogleAuth(clientID, os.Getenv("ALLOWED_EMAILS")).wrap(httpServer)
+		handler = newGoogleAuth(clientID).wrap(httpServer)
 	} else if os.Getenv("K_SERVICE") != "" {
 		logger.Error("OAUTH_CLIENT_ID is required on Cloud Run", nil)
 		os.Exit(1)

@@ -10,10 +10,9 @@ import (
 
 func TestGoogleAuth(t *testing.T) {
 	tokens := map[string]tokenInfo{
-		"good":       {Audience: "client-1", Email: "Ana@Example.com", EmailVerified: "true"},
-		"other-app":  {Audience: "client-2", Email: "ana@example.com", EmailVerified: "true"},
-		"unverified": {Audience: "client-1", Email: "ana@example.com", EmailVerified: "false"},
-		"stranger":   {Audience: "client-1", Email: "eve@example.com", EmailVerified: "true"},
+		"good":       {Audience: "client-1", EmailVerified: "true"},
+		"other-app":  {Audience: "client-2", EmailVerified: "true"},
+		"unverified": {Audience: "client-1", EmailVerified: "false"},
 	}
 	tokenInfoServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		info, ok := tokens[r.FormValue("access_token")]
@@ -25,7 +24,7 @@ func TestGoogleAuth(t *testing.T) {
 	}))
 	defer tokenInfoServer.Close()
 
-	auth := newGoogleAuth("client-1", " ana@example.com , ")
+	auth := newGoogleAuth("client-1")
 	auth.tokenInfoURL = tokenInfoServer.URL
 	handler := auth.wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusTeapot)
@@ -40,8 +39,7 @@ func TestGoogleAuth(t *testing.T) {
 		{"unknown token", "Bearer nope", http.StatusUnauthorized},
 		{"token for another app", "Bearer other-app", http.StatusUnauthorized},
 		{"unverified email", "Bearer unverified", http.StatusUnauthorized},
-		{"email not allowed", "Bearer stranger", http.StatusForbidden},
-		{"allowed user", "Bearer good", http.StatusTeapot},
+		{"verified user of our client", "Bearer good", http.StatusTeapot},
 	}
 	for _, c := range cases {
 		req := httptest.NewRequest(http.MethodPost, "https://mcp.example.com/mcp", nil)

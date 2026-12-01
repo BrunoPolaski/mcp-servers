@@ -132,11 +132,6 @@ resource "google_cloud_run_v2_service" "mcp" {
         value = var.oauth_client_id
       }
 
-      env {
-        name  = "ALLOWED_EMAILS"
-        value = join(",", var.allowed_emails)
-      }
-
       # ── Variáveis de ambiente vindas do Secret Manager ──
       env {
         name = "DATABASE_URL"

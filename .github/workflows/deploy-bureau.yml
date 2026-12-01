@@ -66,5 +66,4 @@ jobs:
             -var="project_id=${{ env.PROJECT_ID }}" \
             -var="region=${{ env.REGION }}" \
             -var="oauth_client_id=${{ vars.OAUTH_CLIENT_ID }}" \
-            -var='allowed_emails=${{ secrets.MCP_ALLOWED_EMAILS }}' \
             -var='images={"bureau-mcp":"${{ env.IMAGE }}:${{ github.sha }}","open-finance-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/open-finance-mcp/open-finance-mcp:latest","internal-registry-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/internal-registry-mcp/internal-registry-mcp:latest","registration-validation-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/registration-validation-mcp/registration-validation-mcp:latest"}'

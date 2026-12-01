@@ -20,30 +20,21 @@ const (
 )
 
 type googleAuth struct {
-	clientID      string
-	allowedEmails map[string]bool
-	tokenInfoURL  string
-	httpClient    *http.Client
+	clientID     string
+	tokenInfoURL string
+	httpClient   *http.Client
 }
 
 type tokenInfo struct {
 	Audience      string `json:"aud"`
-	Email         string `json:"email"`
 	EmailVerified string `json:"email_verified"`
 }
 
-func newGoogleAuth(clientID, allowedEmails string) *googleAuth {
-	allowed := map[string]bool{}
-	for _, email := range strings.Split(allowedEmails, ",") {
-		if email = strings.ToLower(strings.TrimSpace(email)); email != "" {
-			allowed[email] = true
-		}
-	}
+func newGoogleAuth(clientID string) *googleAuth {
 	return &googleAuth{
-		clientID:      clientID,
-		allowedEmails: allowed,
-		tokenInfoURL:  googleTokenInfo,
-		httpClient:    &http.Client{Timeout: tokenInfoTimeout},
+		clientID:     clientID,
+		tokenInfoURL: googleTokenInfo,
+		httpClient:   &http.Client{Timeout: tokenInfoTimeout},
 	}
 }
 
@@ -105,10 +96,6 @@ func (a *googleAuth) wrap(next http.Handler) http.Handler {
 		}
 		if info.Audience != a.clientID || info.EmailVerified != emailVerifiedTrue {
 			a.unauthorized(w, r, "token not issued for this server")
-			return
-		}
-		if !a.allowedEmails[strings.ToLower(info.Email)] {
-			http.Error(w, "user not allowed", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)
