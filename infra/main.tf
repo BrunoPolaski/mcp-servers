@@ -127,6 +127,16 @@ resource "google_cloud_run_v2_service" "mcp" {
         cpu_idle = false
       }
 
+      env {
+        name  = "OAUTH_CLIENT_ID"
+        value = var.oauth_client_id
+      }
+
+      env {
+        name  = "ALLOWED_EMAILS"
+        value = join(",", var.allowed_emails)
+      }
+
       # ── Variáveis de ambiente vindas do Secret Manager ──
       env {
         name = "DATABASE_URL"
@@ -147,27 +157,14 @@ resource "google_cloud_run_v2_service" "mcp" {
   ]
 }
 
-resource "google_service_account" "mcp_client" {
-  account_id   = "mcp-client"
-  display_name = "MCP client (agent)"
-}
-
-resource "google_service_account_iam_member" "client_token_creator" {
-  for_each = toset(var.client_impersonators)
-
-  service_account_id = google_service_account.mcp_client.name
-  role               = "roles/iam.serviceAccountTokenCreator"
-  member             = each.key
-}
-
-resource "google_cloud_run_v2_service_iam_member" "client_invoker" {
+resource "google_cloud_run_v2_service_iam_member" "public_invoker" {
   for_each = local.mcp_services
 
   project  = var.project_id
   location = var.region
   name     = google_cloud_run_v2_service.mcp[each.key].name
   role     = "roles/run.invoker"
-  member   = "serviceAccount:${google_service_account.mcp_client.email}"
+  member   = "allUsers"
 }
 
 moved {

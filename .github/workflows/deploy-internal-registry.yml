@@ -65,5 +65,6 @@ jobs:
           terraform apply -auto-approve -lock-timeout=15m \
             -var="project_id=${{ env.PROJECT_ID }}" \
             -var="region=${{ env.REGION }}" \
-            -var='client_impersonators=${{ secrets.MCP_CLIENT_IMPERSONATORS }}' \
+            -var="oauth_client_id=${{ vars.OAUTH_CLIENT_ID }}" \
+            -var='allowed_emails=${{ secrets.MCP_ALLOWED_EMAILS }}' \
             -var='images={"bureau-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/bureau-mcp/bureau-mcp:latest","open-finance-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/open-finance-mcp/open-finance-mcp:latest","internal-registry-mcp":"${{ env.IMAGE }}:${{ github.sha }}","registration-validation-mcp":"southamerica-east1-docker.pkg.dev/${{ env.PROJECT_ID }}/registration-validation-mcp/registration-validation-mcp:latest"}'

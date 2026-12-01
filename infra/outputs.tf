@@ -10,10 +10,6 @@ output "artifact_registry_repos" {
   }
 }
 
-output "mcp_client_service_account" {
-  description = "Service account autorizada a invocar os servidores MCP"
-  value       = google_service_account.mcp_client.email
-}
 
 output "sql_connection_name" {
   description = "Instância Cloud SQL usada pelos servidores MCP"

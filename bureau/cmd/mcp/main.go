@@ -62,7 +62,15 @@ func main() {
 		zap.String("endpoint", "/mcp"),
 	)
 
-	if err := http.ListenAndServe(":"+port, httpServer); err != nil {
+	var handler http.Handler = httpServer
+	if clientID := os.Getenv("OAUTH_CLIENT_ID"); clientID != "" {
+		handler = newGoogleAuth(clientID, os.Getenv("ALLOWED_EMAILS")).wrap(httpServer)
+	} else if os.Getenv("K_SERVICE") != "" {
+		logger.Error("OAUTH_CLIENT_ID is required on Cloud Run", nil)
+		os.Exit(1)
+	}
+
+	if err := http.ListenAndServe(":"+port, handler); err != nil {
 		logger.Error("MCP server stopped", err)
 	}
 }
