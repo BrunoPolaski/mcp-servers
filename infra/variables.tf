@@ -23,8 +23,3 @@ variable "oauth_client_id" {
     error_message = "oauth_client_id precisa ser um client ID OAuth do Google."
   }
 }
-
-variable "allowed_emails" {
-  description = "E-mails Google autorizados a usar os servidores MCP"
-  type        = list(string)
-}
